@@ -12,7 +12,7 @@ import { getTemplateHtml } from './ats-professional-template';
 import { DEFAULT_TEMPLATE_ID, type ExperienceEntry, type ResumeContext } from './types';
 import { formatPeriodDisplay } from './date-range';
 import { extractJdKeywords } from '../../../../jd-keyword-align.mjs';
-import { buildHonestSummary } from '../../../../jd-profile-match.mjs';
+import { analyzeJdProfileFit, buildHonestSummary } from '../../../../jd-profile-match.mjs';
 import { detectPersonaTrack, applyPersonaTrackToProfile } from '../../../../resume-persona-track.mjs';
 
 function escapeHtml(s: unknown): string {
@@ -371,7 +371,7 @@ export function fillAtsTemplate(profile: ResumeContext, options: FillAtsOptions 
   let tailoredProfile = profile;
   if (jd.length >= 40 && !hasMirroredDraft) {
     const persona = detectPersonaTrack(jd, undefined, profile);
-    tailoredProfile = applyPersonaTrackToProfile(profile, persona.trackId) as ResumeContext;
+    tailoredProfile = applyPersonaTrackToProfile(profile, persona.trackId, { preserveBullets: true }) as ResumeContext;
   }
 
   const c = tailoredProfile.candidate || {};
@@ -445,7 +445,7 @@ export function fillAtsTemplate(profile: ResumeContext, options: FillAtsOptions 
   const summarySource = hasMirroredDraft && existingSummary.length >= 40
     ? existingSummary
     : jd.length >= 40
-      ? buildHonestSummary('', yearsExp, jdKeywords, jd)
+      ? buildHonestSummary('', yearsExp, analyzeJdProfileFit(jd, tailoredProfile).honest || [], jd)
       : existingSummary;
 
   const reps: Record<string, string> = {

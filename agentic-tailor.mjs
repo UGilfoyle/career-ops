@@ -1362,7 +1362,7 @@ async function tailorPackage(jd, profile, companyName, passedCompanyType, jobUrl
   console.log(`🎯 Active Persona Track: [${persona.trackName}] (source: ${persona.source}, scores: A=${persona.scoreA}, B=${persona.scoreB})`);
 
   // Reframe profile with the active track preset before planning & tailoring
-  profile = applyPersonaTrackToProfile(profile, persona.trackId);
+  profile = applyPersonaTrackToProfile(profile, persona.trackId, { preserveBullets: true });
 
   const plan = buildTailoringPlan(jd, profile);
   const jdKeywords = plan.keywords.atsMirror;

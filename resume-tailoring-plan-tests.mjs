@@ -427,7 +427,7 @@ assert(!/\bFastAPI\b/i.test(summaryAcc), 'Accurant summary does not lead with Fa
 assert(!/system design/i.test(summaryAcc), `Accurant summary does not dump system design as stack (got ${summaryAcc})`);
 assert(/kafka|postgresql|kubernetes|linux|telemetry|event-driven|\.net|c#/i.test(summaryAcc), 'Accurant summary names THIS JD stack');
 assert(/c#|\.net|asp\.net/i.test(compsAcc), `Accurant skills list .NET/C# for ATS (got ${compsAcc})`);
-assert(/\.net|c#|asp\.net|azure functions|azure service bus/i.test(summaryAcc + expAcc), 'experience/summary carry .NET/Azure terms from THIS JD');
+assert(/\.net|c#|asp\.net|azure functions|azure service bus/i.test(summaryAcc + compsAcc + expAcc), 'JD .NET/Azure terms appear on skills or resume without fabricating summary claims');
 assert(!/\bASP\s+APIs\b/i.test(expAcc), 'does not leave leftover ASP APIs after .NET weave');
 assert(!/\bFastAPI\b/i.test(expAcc), 'does not keep FastAPI on a .NET posting');
 assert(!/\(TypeScript\)|\(system design\)/i.test(expAcc), 'no TypeScript or system design tool parens');

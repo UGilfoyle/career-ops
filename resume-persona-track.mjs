@@ -56,7 +56,7 @@ export const BUILTIN_TRACK_PRESETS = {
           'Engineered high-throughput enterprise backend microservices in Spring Boot and Node.js with multi-process workers and structured validation schemas, processing document and metadata streams reliably.',
           'Developed reusable, responsive UI components and dashboards in React and TypeScript with secure JWT authentication and real-time backend API streaming.',
           'Architected asynchronous messaging pipelines using Kafka and RabbitMQ message brokers, reliably ingesting high-throughput sensor telemetry into PostgreSQL.',
-          'Automated AWS container orchestration via Terraform, Docker, and CI/CD pipelines, introducing automated pre-flight validation gates that cut deployment failure rates by 85%.',
+          'Automated AWS container orchestration via Terraform, Docker, and CI/CD pipelines, introducing automated pre-flight validation gates to prevent configuration drift across staging and production.',
         ],
       },
       glidewell: {
@@ -140,7 +140,7 @@ export const BUILTIN_TRACK_PRESETS = {
           'Architected asynchronous messaging pipelines using Kafka and RabbitMQ message brokers, reliably ingesting high-throughput sensor telemetry into PostgreSQL.',
           'Engineered custom React/TypeScript dashboards integrating FastAPI streaming endpoints (Server-Sent Events) and secure JWT authentication.',
           'Optimized search and query latency by implementing Redis multi-layer caching over large-scale indexed PostgreSQL datasets.',
-          'Automated cloud container orchestration across staging and production using Terraform, Docker, and CI/CD pipelines, cutting deployment failure rates by 85%.',
+          'Automated cloud container orchestration across staging and production using Terraform, Docker, and CI/CD pipelines, introducing pre-flight validation gates to prevent configuration drift.',
         ],
       },
       glidewell: {
@@ -220,7 +220,7 @@ export const BUILTIN_TRACK_PRESETS = {
         bullets: [
           'Engineered high-throughput document and metadata ingestion microservices with structured validation schemas and asynchronous background workers.',
           'Architected messaging pipelines using Kafka, RabbitMQ, and Azure Service Bus, reliably ingesting high-volume sensor telemetry into PostgreSQL and SQL databases.',
-          'Automated cloud container deployments across staging and production using Terraform, Docker, and CI/CD pipelines, diminishing deployment failure rates by 85%.',
+          'Automated cloud container deployments across staging and production using Terraform, Docker, and CI/CD pipelines, introducing pre-flight validation gates to prevent configuration drift.',
         ],
       },
       glidewell: {
@@ -303,7 +303,7 @@ export const BUILTIN_TRACK_PRESETS = {
           'Engineered high-throughput document and metadata ingestion microservices in Node.js and TypeScript with structured validation schemas and asynchronous background workers.',
           'Developed reusable TypeScript and React UI components integrating streaming backend APIs and secure JWT authentication for enterprise dashboards.',
           'Built asynchronous device messaging pipelines using Kafka, RabbitMQ, and MQTT brokers with Node.js microservices, reliably ingesting sensor telemetry payloads into PostgreSQL.',
-          'Automated AWS environments with Terraform, Jenkins pipelines, and container orchestration, cutting deployment failure rates by 85%.',
+          'Automated AWS environments with Terraform, Jenkins pipelines, and container orchestration to prevent configuration drift across staging and production.',
         ],
       },
       glidewell: {
@@ -386,7 +386,7 @@ export const BUILTIN_TRACK_PRESETS = {
           'Built high-performance document ingestion pipelines in Python and Node.js with multi-process workers and structured validation schemas.',
           'Architected asynchronous messaging pipelines using Kafka and RabbitMQ message brokers, reliably ingesting high-throughput sensor telemetry into PostgreSQL.',
           'Designed multi-layer caching and query rewriting strategies that cut backend search latency across large indexed PostgreSQL datasets.',
-          'Automated AWS container orchestration via Terraform and Jenkins CI/CD, introducing automated pre-flight validation gates that cut deployment failure rates by 85%.',
+          'Automated AWS container orchestration via Terraform and Jenkins CI/CD, introducing automated pre-flight validation gates to prevent configuration drift across staging and production.',
         ],
       },
       glidewell: {
@@ -553,8 +553,27 @@ export function detectPersonaTrack(jdText, requestedTrack, profile) {
   const jd = String(jdText || '');
   const jdLower = jd.toLowerCase();
 
-  // A. Java / Spring Boot Full Stack
-  if (/\b(java|spring\s*boot|spring\s*framework|jvm)\b/i.test(jdLower)) {
+  // Check what the candidate actually proves (never self-match preset stubs in narrative.tracks)
+  const hasProfileEvidence = (re) => {
+    const exp = Array.isArray(profile?.experience) ? profile.experience : [];
+    const parts = [];
+    for (const e of exp) {
+      if (e?.role) parts.push(e.role);
+      if (Array.isArray(e?.tech_stack)) parts.push(e.tech_stack.join(' '));
+      if (Array.isArray(e?.bullets)) parts.push(e.bullets.join(' '));
+    }
+    if (Array.isArray(profile?.skills)) parts.push(profile.skills.join(' '));
+    if (Array.isArray(profile?.core_competencies)) parts.push(profile.core_competencies.join(' '));
+    const corpus = parts.join('\n');
+    // Without real profile text (e.g. JD-only unit tests), allow lexical detection
+    if (!corpus.trim()) return true;
+    return re.test(corpus);
+  };
+
+  // A. Java / Spring Boot Full Stack (only with strong Java signal + proven profile evidence)
+  const strongJavaJd = /\b(spring\s*boot|spring\s*framework|jvm)\b/i.test(jdLower)
+    || (jdLower.match(/\bjava\b/gi) || []).length >= 2;
+  if (strongJavaJd && hasProfileEvidence(/\b(java|spring\s*boot|spring\s*framework|jvm)\b/i)) {
     return {
       trackId: TRACK_JAVA_FULLSTACK,
       trackName: 'Senior Full Stack Java Developer',
@@ -564,11 +583,9 @@ export function detectPersonaTrack(jdText, requestedTrack, profile) {
     };
   }
 
-  // B. .NET / C# / Azure Backend
-  if (
-    /(?:^|[^\w])(?:\.net|dotnet|c#|asp\.net|entity\s*framework)(?=[^\w]|$)/i.test(jdLower)
-    || /\bcsharp\b/i.test(jdLower)
-  ) {
+  // B. .NET / C# / Azure Backend (only when candidate profile actually proves .NET/C#)
+  const dotnetRe = /(?:^|[^\w])(?:\.net|dotnet|c#|asp\.net|entity\s*framework|csharp)(?=[^\w]|$)/i;
+  if (dotnetRe.test(jdLower) && hasProfileEvidence(dotnetRe)) {
     return {
       trackId: TRACK_DOTNET_AZURE,
       trackName: 'Senior Backend Developer (.NET / C# / Azure)',
@@ -578,11 +595,11 @@ export function detectPersonaTrack(jdText, requestedTrack, profile) {
     };
   }
 
-  // C. Python FastAPI / Python-lead Full Stack
+  // C. Python FastAPI / Python-lead Full Stack (only when candidate profile proves Python)
   const isPythonLead = /\b(fastapi|flask|django)\b/i.test(jdLower)
     || /\bpython\s*(?:full[-\s]?stack|backend|engineer|developer)\b/i.test(jdLower)
     || /\bfull[-\s]?stack\s*python\b/i.test(jdLower);
-  if (isPythonLead) {
+  if (isPythonLead && hasProfileEvidence(/\b(python|fastapi|flask|django)\b/i)) {
     return {
       trackId: TRACK_PYTHON_FASTAPI,
       trackName: 'Senior Python Full Stack Engineer (FastAPI & Cloud)',
@@ -653,22 +670,33 @@ export function detectPersonaTrack(jdText, requestedTrack, profile) {
 
 /**
  * Reframe candidate profile based on the selected track preset.
- * @param {object} profile 
- * @param {string} trackId 
+ * @param {object} profile
+ * @param {string} trackId
+ * @param {{ preserveBullets?: boolean }} [opts]
  * @returns {object} reframed profile clone
  */
-export function applyPersonaTrackToProfile(profile, trackId) {
+export function applyPersonaTrackToProfile(profile, trackId, opts = {}) {
   if (!profile) return profile;
   const cloned = JSON.parse(JSON.stringify(profile));
 
   const tracks = cloned?.narrative?.tracks || {};
   const userTrack = tracks[trackId] || {};
   const preset = BUILTIN_TRACK_PRESETS[trackId] || BUILTIN_TRACK_PRESETS[TRACK_NODE_TS_FULLSTACK] || {};
+  const hasUserReframes = Boolean(userTrack.experience_reframes);
 
   const activePreset = {
     ...preset,
     ...userTrack,
     experience_reframes: userTrack.experience_reframes || preset.experience_reframes,
+  };
+
+  // Respect tailoring.preserve_verbatim so older employers are never mutated by presets
+  const preservePatterns = Array.isArray(cloned?.tailoring?.preserve_verbatim)
+    ? cloned.tailoring.preserve_verbatim.map((p) => String(p || '').toLowerCase().trim()).filter(Boolean)
+    : [];
+  const isPreservedCompany = (company) => {
+    const c = String(company || '').toLowerCase().trim();
+    return Boolean(c) && preservePatterns.some((p) => c.includes(p) || p.includes(c));
   };
 
   // Guarantee STEM annotation in education without em-dashes
@@ -719,6 +747,11 @@ export function applyPersonaTrackToProfile(profile, trackId) {
       }
 
       if (ref) {
+        if (isPreservedCompany(exp?.company)) return exp;
+        // Never overwrite real candidate bullets/titles with hardcoded built-in preset strings
+        if (opts.preserveBullets && !hasUserReframes && Array.isArray(exp?.bullets) && exp.bullets.length > 0) {
+          return exp;
+        }
         return {
           ...exp,
           role: ref.role || exp.role,

@@ -46,11 +46,11 @@ const TECH_PATTERNS = [
   /\b(java(?:script)?|python|typescript|go(?:lang)?|rust|ruby|c\+\+|c#|\.net|kotlin|swift|scala|php|perl|elixir|haskell|dart|r\b|sql|graphql|html|css|sass|less)\b/i,
   /\b(react|angular|vue|svelte|next\.?js|nuxt|nest\.?js|express|fastapi|flask|django|spring|rails|laravel|gin|echo|fiber|fastify|hono|remix|gatsby|astro|node\.?js|deno|bun)\b/i,
   /\b(postgres|postgresql|mysql|mariadb|mongo(?:db)?|redis|dynamodb|aurora|cockroach|cassandra|elastic|opensearch|sqlite|supabase|neon|firebase|firestore|couchdb|neo4j|memcached|influxdb|pgvector|vector\s*(?:db|databases?))\b/i,
-  /\b(aws|gcp|azure|cloudflare|vercel|heroku|digital\s?ocean|ecs|ec2|lambda|fargate|s3|cloudfront|route\s?53|iam|vpc|sqs|sns|step\s?functions|api\s?gateway|cloud\s?run|cloud\s?functions|bigquery|pubsub|terraform|pulumi|cdk|cloudformation|cloudwatch|cloudtrail|boto3|ansible)\b/i,
-  /\b(docker|kubernetes|k8s|helm|istio|envoy|nginx|haproxy|traefik|ci\/cd|jenkins|github\s?actions|gitlab\s?ci|circle\s?ci|argo\s?cd|flux|buildkite|drone|prometheus|grafana|datadog|new\s?relic|pagerduty|splunk|elk|loki|jaeger|opentelemetry|codepipeline|codebuild|secrets\s?manager|guardduty)\b/i,
+  /\b(aws|gcp|azure|cloudflare|vercel|heroku|digital\s?ocean|ecs|ec2|ecr|lambda|fargate|s3|rds|cognito|cloudfront|bedrock|route\s?53|iam|vpc|sqs|sns|step\s?functions|api\s?gateway|cloud\s?run|cloud\s?functions|bigquery|pubsub|terraform|pulumi|cdk|cloudformation|cloudwatch|cloudtrail|boto3|ansible)\b/i,
+  /\b(docker|kubernetes|k8s|helm|istio|envoy|nginx|haproxy|traefik|ci\/cd|jenkins|github\s?actions|gitlab\s?ci|circle\s?ci|argo\s?cd|flux|buildkite|drone|prometheus|grafana|datadog|new\s?relic|pagerduty|splunk|elk|loki|jaeger|opentelemetry|codepipeline|codebuild|secrets\s?manager|guardduty|firecracker|gvisor)\b/i,
   /\b(kafka|rabbitmq|nats|pulsar|flink|spark|pyspark|airflow|dbt|snowflake|redshift|bigquery|databricks|azure\s?data\s?factory|\badf\b|mlflow|sagemaker|pytorch|tensorflow|langchain|langgraph|llamaindex|openai|hugging\s?face|llms?|rag|mcp|model\s?context\s?protocol|vllm|ray|embeddings?|tool\s*calling|agentic\s*workflows?|evals?|rlhf|pinecone|weaviate|qdrant|milvus|chromadb|apache\s*camel)\b/i,
-  /\b(jest|mocha|pytest|cypress|playwright|puppeteer|cheerio|selenium|postman|swagger|openapi|storybook|webpack|vite|esbuild|turbopack|rollup|parcel|pnpm|yarn|npm|git|jira|confluence|linear|notion|figma|slack|gdb|valgrind|uml|3gpp|module\s*federation)\b/i,
-  /\b(rest\s?api|grpc|websocket|oauth|jwt|saml|sso|rbac|rls|cors|cdn|dns|tls|ssl|http\/2|http\/3|protobuf|avro|parquet|tcp\/ip|mqtt|iot)\b/i,
+  /\b(jest|vitest|mocha|pytest|cypress|playwright|puppeteer|cheerio|selenium|postman|swagger|openapi|storybook|webpack|vite|esbuild|turbopack|rollup|parcel|pnpm|yarn|npm|git|jira|confluence|linear|notion|figma|slack|gdb|valgrind|uml|3gpp|module\s*federation)\b/i,
+  /\b(rest\s?api|grpc|websocket|server-?sent\s*events|sse|oauth|jwt|saml|sso|rbac|rls|cors|cdn|dns|tls|ssl|http\/2|http\/3|protobuf|avro|parquet|tcp\/ip|mqtt|iot)\b/i,
   /\b(workato|mulesoft|boomi|ipaas|celigo|zapier|salesforce|workday|netsuite|servicenow|soap|webhooks?|middleware|runbooks?|sla)\b/i,
   /\b(microservices?|system\s?design|system\s?architecture|software\s?architecture|backend\s?architecture|cloud\s?architecture|data\s?modeling|database\s?design|api\s?design|event-?driven(?:\s+architecture)?|distributed\s+systems|observability|ci\/cd|devops|sre|etl|orm|scd|unit\s+testing|integration\s+testing|agile|scrum|kanban|infrastructure\s+as\s+code|continuous\s+integration|decision\s+intelligence|industrial\s+systems|prompt\s*engineering)\b/i,
 ];
@@ -252,6 +252,22 @@ const SKILL_CANONICAL = new Map([
   ['cloudwatch', 'CloudWatch'],
   ['ec2', 'EC2'],
   ['ecs', 'ECS'],
+  ['ecr', 'ECR'],
+  ['fargate', 'Fargate'],
+  ['rds', 'Amazon RDS'],
+  ['amazon rds', 'Amazon RDS'],
+  ['cognito', 'Cognito'],
+  ['cloudfront', 'CloudFront'],
+  ['api gateway', 'API Gateway'],
+  ['bedrock', 'Amazon Bedrock'],
+  ['amazon bedrock', 'Amazon Bedrock'],
+  ['sse', 'Server-Sent Events'],
+  ['server-sent events', 'Server-Sent Events'],
+  ['vitest', 'Vitest'],
+  ['vite', 'Vite'],
+  ['pytest', 'pytest'],
+  ['firecracker', 'Firecracker'],
+  ['gvisor', 'gVisor'],
   ['pytorch', 'PyTorch'],
   ['pyspark', 'PySpark'],
   ['dbt', 'dbt'],
@@ -398,8 +414,8 @@ function skillsCategoryLines(items, jdText = '') {
   }
 
   const jdLower = String(jdText || '').toLowerCase();
-  const isJava = /\bjava\b/i.test(jdLower);
-  const isDotNet = /(?:^|[^\w])(?:\.net|dotnet|c#|asp\.net)(?=[^\w]|$)/i.test(jdLower) || /\bcsharp\b/i.test(jdLower);
+  const isJava = lowerSet.has('java') || lowerSet.has('spring boot');
+  const isDotNet = lowerSet.has('.net') || lowerSet.has('.net core') || lowerSet.has('c#') || lowerSet.has('asp.net');
   const isIntegration = /\b(integration engineer|integration developer|ipaas|mulesoft|workato|boomi)\b/i.test(jdLower);
 
   // Base tech stack foundation: foundational categories must never be completely empty
@@ -411,8 +427,9 @@ function skillsCategoryLines(items, jdText = '') {
   };
 
   for (const [cat, defaults] of Object.entries(CORE_FOUNDATION_STACK)) {
+    // Require a core relational/document DB (not just "Vector Databases" / "DynamoDB")
     const hasConcrete = cat === 'Databases'
-      ? buckets[cat].some((item) => /(postgres|mongo|mysql|redis|oracle|dynamodb|sqlite|cassandra|aurora|sql)/i.test(item))
+      ? buckets[cat].some((item) => /\b(postgres|postgresql|mongo|mongodb|mysql|redis|oracle|sqlite|cassandra|aurora|sql\s*server)\b/i.test(item))
       : buckets[cat].length > 0;
     if (!hasConcrete) {
       const allowed = defaults.filter((item) => !isEmployerBrandKeyword(item, jdText) && !isEditorIdeTool(item));
@@ -462,7 +479,7 @@ function skillCategory(label) {
     return 'Languages';
   }
   if (
-    /^(nodejs|node\.js|react|reactjs|react\.js|vue|vuejs|vue\.js|angular|angularjs|angular\.js|express|fastapi|flask|django|spring|spring\s*boot|spring\s*framework|\.?net|\.?net\s*core|asp\.net|asp\.net\s*core|entity\s*framework|nextjs|next\.js|nestjs|nest\.js|rails|laravel|fastify|hono|remix|svelte|puppeteer|cheerio|playwright|selenium|apache\s*camel|graphql|apollo|redux|mobx|tailwind|tailwind\s*css|bootstrap|material\s*ui|mui|langchain|langgraph|llamaindex|pytorch|tensorflow|vllm|ray)$/i.test(k)
+    /^(nodejs|node\.js|react|reactjs|react\.js|vue|vuejs|vue\.js|angular|angularjs|angular\.js|express|fastapi|flask|django|spring|spring\s*boot|spring\s*framework|\.?net|\.?net\s*core|asp\.net|asp\.net\s*core|entity\s*framework|nextjs|next\.js|nestjs|nest\.js|rails|laravel|fastify|hono|remix|svelte|puppeteer|cheerio|playwright|selenium|vitest|pytest|jest|vite|apache\s*camel|graphql|apollo|redux|mobx|tailwind|tailwind\s*css|bootstrap|material\s*ui|mui|langchain|langgraph|llamaindex|pytorch|tensorflow|vllm|ray)$/i.test(k)
     || /^(node\.?js|react|express|fastapi|django|flask|next|nest|spring|vue|angular|\.?net\b|asp\.net|entity\s*framework)/i.test(k)
   ) {
     return 'Frameworks';
@@ -473,7 +490,7 @@ function skillCategory(label) {
     return 'Databases';
   }
   if (
-    /^(aws|gcp|azure|docker|kubernetes|k8s|terraform|cloudformation|cloudwatch|iam|vpc|boto3|jenkins|linux|ci\/cd|ecs|ec2|lambda|s3|openshift|webpack|parcel|vite|git|github\s*actions|gitlab\s*ci|prometheus|grafana|opentelemetry)$/i.test(k)
+    /^(aws|gcp|azure|docker|kubernetes|k8s|terraform|cloudformation|cloudwatch|iam|vpc|boto3|jenkins|linux|ci\/cd|ecs|ec2|lambda|s3|ecr|cloudfront|api\s*gateway|rds|cognito|bedrock|openshift|webpack|parcel|git|github\s*actions|gitlab\s*ci|prometheus|grafana|opentelemetry)$/i.test(k)
     || /^(aws|azure|gcp|docker|kubernetes|terraform|cloudformation|cloudwatch|infrastructure\s*as\s*code|continuous\s*integration)\b/.test(k)
   ) {
     return 'Cloud';

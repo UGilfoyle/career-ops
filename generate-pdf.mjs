@@ -13,7 +13,7 @@
 import { chromium } from 'playwright';
 import { resolve, dirname, relative, isAbsolute } from 'path';
 import { readFile } from 'fs/promises';
-import { mkdirSync } from 'fs';
+import { mkdirSync, existsSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -288,7 +288,22 @@ export async function renderHtmlToPdf(html, outputPath, opts = {}) {
 
   html = await inlineLocalFonts(html);
 
-  const browser = await chromium.launch({ headless: true });
+  const defaultExec = chromium.executablePath();
+  const browserCandidates = [
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+    defaultExec,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+    '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  ].filter(Boolean);
+  const executablePath = existsSync(defaultExec)
+    ? undefined
+    : browserCandidates.find((p) => existsSync(p));
+
+  const browser = await chromium.launch({
+    headless: true,
+    ...(executablePath ? { executablePath } : {}),
+  });
   try {
     const page = await browser.newPage();
 

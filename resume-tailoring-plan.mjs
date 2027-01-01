@@ -378,8 +378,11 @@ function weaveNaturalTechPhrase(base, kw) {
   if ((kl === 'postgresql' || kl === 'mysql' || kl === 'oracle' || kl === 'sql server') && /\brelational databases?\b/i.test(base)) {
     return base.replace(/\brelational databases?\b/i, (m) => `${k} ${m}`);
   }
-  if ((kl === 'playwright' || kl === 'puppeteer' || kl === 'cypress' || kl === 'jest' || kl === 'pytest') && /\b(?:unit testing|integration testing|automated testing|end-to-end testing|browser automation)\b/i.test(base)) {
-    return base.replace(/\b(unit testing|integration testing|automated testing|end-to-end testing|browser automation)\b/i, `$1 with ${k}`);
+  if ((kl === 'playwright' || kl === 'puppeteer' || kl === 'cypress' || kl === 'selenium') && /\b(?:integration testing|automated testing|end-to-end testing|browser automation)\b/i.test(base)) {
+    return base.replace(/\b(integration testing|automated testing|end-to-end testing|browser automation)\b/i, `$1 with ${k}`);
+  }
+  if ((kl === 'jest' || kl === 'pytest' || kl === 'vitest') && /\b(?:unit testing|integration testing|automated testing)\b(?![^\n]{0,20}\bwith\b)/i.test(base) && !/\bwith\b/i.test(base)) {
+    return base.replace(/\b(unit testing|integration testing|automated testing)\b/i, `$1 (${k})`);
   }
   if (kl === 'webhooks' && /\bthird-party (?:apis?|integrations?|payment gateways?)\b/i.test(base)) {
     return base.replace(/\b(third-party (?:apis?|integrations?|payment gateways?))\b/i, '$1 and webhooks');
@@ -689,7 +692,7 @@ export function executeTailoringPlan(plan, profile, opts = {}) {
     summary: buildHonestSummary(
       llmSummaryClean,
       years,
-      bulletKeywords,
+      plan.keywords.honest || bulletKeywords,
       jdText,
     ),
     core_competencies: buildJdMatchedCompetencies(
@@ -701,10 +704,10 @@ export function executeTailoringPlan(plan, profile, opts = {}) {
     experience,
   };
 
-  // Align mutable roles + summary with FULL JD keyword set
+  // Align mutable roles + summary with JD keywords; summary stays grounded in proven stack
   const { resume: aligned } = alignResumeToJd(resume, atsKeywords, profile?.experience || [], {
     bulletKeywords,
-    summaryKeywords: bulletKeywords,
+    summaryKeywords: plan.keywords.honest || bulletKeywords,
     weaveRoleIndices: plan.tailorIndices,
   });
   resume = aligned;

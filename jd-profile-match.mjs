@@ -353,6 +353,7 @@ function isRoleLikeTitle(s) {
 
 function cleanExtractedTitle(raw) {
   let title = String(raw || '').replace(/\s+/g, ' ').trim();
+  title = title.replace(/^(?:(?:highly\s+)?skilled|experienced|seasoned|talented|exceptional|motivated|driven|passionate|proven|versatile|hands[-\s]?on|strong|top)\s+/i, '').trim();
   title = title.replace(/\s*\([^)]*\)\s*$/, '').trim();
   title = title.replace(/[|].*$/, '').trim();
   title = title.replace(/\s+(?:with|responsible for)\s+.*$/i, '').trim();
@@ -385,8 +386,8 @@ export function extractJdPostedTitle(jdText) {
     if (cleaned) return cleaned;
   }
 
-  // 1b. Common JD opener: [Company] is seeking/looking for an [experienced/senior/lead] [Role Title]
-  const seekingMatch = t.match(/(?:seeking|looking for)\s+(?:an?|our next)?\s+(?:experienced|senior|lead|talented|exceptional)?\s*([A-Za-z0-9/\s-]{4,60}?\s*(?:Engineer|Developer|Architect|Specialist|Consultant|Manager|Lead))\b/i);
+  // 1b. Common JD opener: [Company] is seeking/looking for an [adjectives] [Role Title]
+  const seekingMatch = t.match(/(?:seeking|looking for)\s+(?:an?|our next)?\s+(?:(?:(?:highly\s+)?skilled|experienced|seasoned|talented|exceptional|motivated|driven|passionate|proven|versatile|hands[-\s]?on|strong|senior|lead|top)\s+)*([A-Za-z0-9/\s-]{4,60}?\s*(?:Engineer|Developer|Architect|Specialist|Consultant|Manager|Lead))\b/i);
   if (seekingMatch) {
     const cleaned = cleanExtractedTitle(seekingMatch[1]);
     if (cleaned && isRoleLikeTitle(cleaned)) return cleaned;
@@ -825,7 +826,9 @@ const CORE_CLOUD_INFRA = new Set([
 
   const seenLead = new Set();
   const rawLeadTerms = [];
-  for (const k of [...jdTechLead, ...jdLead]) {
+  // Prefer profile-proven honest terms so unproven JD languages (e.g. Java/C#) are not claimed in the Summary
+  const leadSource = jdLead.length >= 2 ? jdLead : [...jdLead, ...jdTechLead];
+  for (const k of leadSource) {
     const term = String(k || '').trim();
     if (!term) continue;
     const key = term.toLowerCase();
@@ -887,6 +890,8 @@ const CORE_CLOUD_INFRA = new Set([
       : `${title} with ${yearsLabel} owning production ${domainClause}.`,
   );
 
+  const honestLowerSet = new Set((honestKeywords || []).map((k) => normalizeKey(k)));
+  const provesAny = (...terms) => terms.some((term) => honestLowerSet.has(term));
   if (/\b(databricks|pyspark|azure data factory|\badf\b|snowflake|redshift|bigquery)\b/i.test(jdLower)) {
     lines.push(
       'Own Azure data platforms end-to-end: Databricks/PySpark transforms, ADF pipelines, SQL-backed models, and warehouse loads (Snowflake/Redshift/BigQuery) with reliable ETL/ELT.',
@@ -899,17 +904,20 @@ const CORE_CLOUD_INFRA = new Set([
     lines.push('Design and maintain reliable API connectors, event-driven message pipelines, and automated monitoring across enterprise platforms.');
   } else if (workShape) {
     lines.push(workShape);
-  } else if (/\b(web scrap|scraping|puppeteer|playwright|cheerio|selenium)\b/i.test(jdLower)) {
+  } else if (
+    /\b(web scrap|scraping|puppeteer|cheerio|selenium)\b/i.test(jdLower)
+    || (/\bplaywright\b/i.test(jdLower) && !/testing[:\s][^\n]*playwright|\baws platform|ai agents?|ecs\/fargate\b/i.test(jdLower) && !isAiRole)
+  ) {
     lines.push('Ship JavaScript services for data extraction and browser automation with solid REST APIs, Postgres, and cloud delivery.');
   } else if (
     // Core AI/ML roles only — NOT "AI-assisted coding" / Copilot / agentic productivity niceties
-    /\b(large language model|\bllms?\b|\brag\b|retrieval[- ]augmented|vector (?:db|database|search)|pgvector|langgraph|langchain|model context protocol|\bmcp\b|vllm|agentic workflows?|machine learning engineer|ml engineer|generative ai engineer|ai platform|llmops|chromadb|pinecone|embedding model)\b/i.test(jdLower)
+    /\b(large language model|\bllms?\b|\brag\b|retrieval[- ]augmented|vector (?:db|database|search)|pgvector|langgraph|langchain|model context protocol|\bmcp\b|vllm|agentic workflows?|ai agents?|bedrock|machine learning engineer|ml engineer|generative ai engineer|ai platform|llmops|chromadb|pinecone|embedding model)\b/i.test(jdLower)
   ) {
     lines.push('Lead LLM-backed features and AI-assisted delivery with production-grade API reliability and validation loops.');
-  } else if (/\bpython\b/i.test(jdLower) && /\b(django|flask)\b/i.test(jdLower)) {
+  } else if (/\bpython\b/i.test(jdLower) && /\b(django|flask)\b/i.test(jdLower) && provesAny('django', 'flask')) {
     lines.push('Design and ship Python backend services with Django and Flask, RESTful APIs, and SQL/NoSQL data layers with code review, tests, and production hardening.');
-  } else if (isJavaRole && /\b(microservice|api|web application|spring)\b/i.test(jdLower)) {
-    lines.push('Design scalable cloud-native microservices and enterprise web applications with Spring Boot, clean API contracts, and robust automated test suites.');
+  } else if (isJavaRole && /\b(microservice|api|web application|spring)\b/i.test(jdLower) && provesAny('java', 'spring boot')) {
+    lines.push('Design scalable cloud-native microservices and enterprise web applications with Spring Boot, clean API contracts, and reliable automated test suites.');
   } else if (/\bevent-driven|microservice|kafka|message queue\b/i.test(jdLower)) {
     lines.push('Drive monolith-to-microservices work and event-driven service boundaries with reliable messaging and clear ownership.');
   } else if (/\baws platform|infrastructure as code|terraform|cloudformation|devsecops|capacity planning\b/i.test(jdLower)) {

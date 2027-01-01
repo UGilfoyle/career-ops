@@ -190,4 +190,38 @@ for (const track of ['java_fullstack', 'python_fastapi', 'dotnet_azure', 'track_
 }
 console.log('  ✅ Rubico / Artisanssoft / Kafka chronology verification passed across all presets');
 
+// 10. Regression: single incidental "Java" in a Node/Python JD must NOT hijack to java_fullstack,
+//     and preserve_verbatim + preserveBullets must protect real candidate roles and bullets.
+const stracLikeJd = `
+We are seeking a highly skilled Software Engineer to build full-stack solutions.
+Write clean, scalable code using JavaScript, Python, and Java.
+Deep proficiency in JavaScript, Node.js, Python, or Java.
+Hands-on experience with AWS, RAG, LLMs, and PostgreSQL.
+`;
+const nodePythonProfile = {
+  tailoring: {
+    preserve_verbatim: ['Athena & Tully Pte', 'Rubico IT Pvt Ltd', 'Artisanssoft'],
+  },
+  experience: [
+    {
+      company: 'Quest Global Engineering Services',
+      role: 'Lead Backend Engineer',
+      bullets: ['Built RAG pipelines and MCP integrations across SKF workflows using Node.js and TypeScript.'],
+    },
+    {
+      company: 'Athena & Tully Pte',
+      role: 'Full-Stack Developer',
+      tech_stack: ['Node.js', 'Python', 'PostgreSQL'],
+      bullets: ['Original Athena bullet preserved verbatim.'],
+    },
+  ],
+};
+const detectedStrac = detectPersonaTrack(stracLikeJd, undefined, nodePythonProfile);
+assert.notStrictEqual(detectedStrac.trackId, 'java_fullstack', 'Incidental Java must not select java_fullstack for Node/Python profile');
+const preservedResult = applyPersonaTrackToProfile(nodePythonProfile, 'java_fullstack', { preserveBullets: true });
+assert.strictEqual(preservedResult.experience[0].role, 'Lead Backend Engineer', 'preserveBullets keeps real role title');
+assert(preservedResult.experience[0].bullets[0].includes('RAG pipelines'), 'preserveBullets keeps real Quest bullets');
+assert.strictEqual(preservedResult.experience[1].bullets[0], 'Original Athena bullet preserved verbatim.', 'preserve_verbatim keeps frozen employer bullets');
+console.log('  ✅ Profile-evidence gating, preserve_verbatim, and preserveBullets regressions passed');
+
 console.log('🎉 All resume-persona-track tests passed!');
